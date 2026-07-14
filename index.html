@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#C6E0B4" />
+<title>Family Car</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23C6E0B4'/%3E%3Cpath d='M12 40l4-14a6 6 0 0 1 5.7-4h20.6a6 6 0 0 1 5.7 4l4 14v10a3 3 0 0 1-3 3h-2a3 3 0 0 1-3-3v-2H20v2a3 3 0 0 1-3 3h-2a3 3 0 0 1-3-3V40z' fill='%23333' opacity='0.75'/%3E%3Ccircle cx='20' cy='42' r='4' fill='%23fff'/%3E%3Ccircle cx='44' cy='42' r='4' fill='%23fff'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    --mum: #FFC9DE;
+    --dad: #BDD7EE;
+    --ryan: #C6E0B4;
+    --sean: #FFE699;
+    --ink: #222;
+    --muted: #8a8a8a;
+    --border: #e4e4e4;
+    --bg: #fafafa;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #app {
+    max-width: 480px;
+    margin: 0 auto;
+    min-height: 100vh;
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 0 0 1px var(--border);
+  }
+
+  /* ---------- Header ---------- */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+    padding: 10px 14px calc(10px + env(safe-area-inset-top, 0px));
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 8px;
+  }
+  .app-title {
+    font-size: 19px;
+    font-weight: 700;
+    margin: 0;
+  }
+  .identity-chip {
+    border: none;
+    background: var(--ryan);
+    color: #223;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 7px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .date-nav {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .date-nav button.nav-arrow {
+    border: 1px solid var(--border);
+    background: #fff;
+    font-size: 18px;
+    line-height: 1;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .date-nav button.nav-arrow:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+  }
+  .date-label-wrap {
+    flex: 1;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .date-label {
+    font-size: 15px;
+    font-weight: 600;
+    text-align: center;
+    padding: 8px 6px;
+  }
+  .date-input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    width: 100%;
+    height: 100%;
+    border: none;
+    cursor: pointer;
+  }
+  .refresh-btn {
+    border: 1px solid var(--border);
+    background: #fff;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    font-size: 16px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .refresh-btn.spinning { animation: spin 0.7s linear; }
+  @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+  /* ---------- Error banner ---------- */
+  .error-banner {
+    margin: 10px 14px 0;
+    background: #fde8e8;
+    border: 1px solid #f3b8b8;
+    color: #7a2020;
+    border-radius: 10px;
+    padding: 10px 12px;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .error-banner button {
+    border: none;
+    background: #7a2020;
+    color: #fff;
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  /* ---------- Grid ---------- */
+  main {
+    flex: 1;
+    padding: 10px 14px 90px;
+  }
+  .slot-row {
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .slot-time {
+    width: 52px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    font-size: 12px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .slot-cell {
+    flex: 1;
+    min-height: 46px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    padding: 0 14px;
+    font-size: 14px;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    user-select: none;
+  }
+  .slot-cell.state-free {
+    background: #fff;
+    color: var(--muted);
+    font-weight: 400;
+  }
+  .slot-cell.state-booked {
+    color: #2a2a2a;
+    border-color: transparent;
+  }
+  .slot-cell.state-past {
+    background: #f0f0f0;
+    color: #b7b7b7;
+    cursor: default;
+    border-style: dashed;
+  }
+  .slot-cell.state-selected {
+    background: #fff;
+    border-width: 2px;
+    box-shadow: inset 0 0 0 1px currentColor;
+  }
+  .skeleton .slot-cell {
+    background: linear-gradient(90deg, #f0f0f0 25%, #f7f7f7 37%, #f0f0f0 63%);
+    background-size: 400% 100%;
+    animation: shimmer 1.4s ease infinite;
+    border-color: transparent;
+    cursor: default;
+  }
+  @keyframes shimmer {
+    0% { background-position: 100% 0; }
+    100% { background-position: -100% 0; }
+  }
+
+  /* ---------- Bottom booking bar ---------- */
+  .booking-bar {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%) translateY(110%);
+    bottom: 0;
+    width: 100%;
+    max-width: 480px;
+    background: #fff;
+    border-top: 1px solid var(--border);
+    padding: 12px 14px calc(12px + env(safe-area-inset-bottom, 0px));
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 -4px 16px rgba(0,0,0,0.06);
+    transition: transform 0.2s ease;
+    z-index: 30;
+  }
+  .booking-bar.show { transform: translateX(-50%) translateY(0); }
+  .booking-bar .booking-text {
+    flex: 1;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .booking-bar button {
+    border: none;
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-clear {
+    background: #eee;
+    color: #444;
+  }
+  .btn-book {
+    background: #222;
+    color: #fff;
+  }
+  .btn-book:disabled {
+    opacity: 0.5;
+  }
+
+  /* ---------- Toast ---------- */
+  .toast {
+    position: fixed;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-140%);
+    background: #222;
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    z-index: 60;
+    transition: transform 0.25s ease;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* ---------- Picker overlay ---------- */
+  .picker-overlay {
+    position: fixed;
+    inset: 0;
+    background: #fff;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .hidden { display: none !important; }
+  .picker-title {
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 24px;
+  }
+  .picker-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    width: 100%;
+    max-width: 340px;
+  }
+  .picker-btn {
+    border: none;
+    border-radius: 16px;
+    padding: 28px 10px;
+    font-size: 17px;
+    font-weight: 700;
+    cursor: pointer;
+    color: #223;
+  }
+  .picker-cancel {
+    margin-top: 22px;
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 14px;
+    cursor: pointer;
+    text-decoration: underline;
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <header>
+    <div class="header-top">
+      <h1 class="app-title">Family Car</h1>
+      <button class="identity-chip" id="identityChip">You: —</button>
+    </div>
+    <div class="date-nav">
+      <button class="nav-arrow" id="prevDay" aria-label="Previous day">‹</button>
+      <div class="date-label-wrap">
+        <div class="date-label" id="dateLabel">Today</div>
+        <input type="date" class="date-input" id="dateInput" />
+      </div>
+      <button class="nav-arrow" id="nextDay" aria-label="Next day">›</button>
+      <button class="refresh-btn" id="refreshBtn" aria-label="Refresh">⟳</button>
+    </div>
+  </header>
+
+  <div id="errorBannerWrap"></div>
+
+  <main id="grid"></main>
+
+  <div class="booking-bar" id="bookingBar">
+    <div class="booking-text" id="bookingText"></div>
+    <button class="btn-clear" id="clearBtn">Clear</button>
+    <button class="btn-book" id="bookBtn">Book</button>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<div class="picker-overlay hidden" id="pickerOverlay">
+  <div class="picker-title">Who are you?</div>
+  <div class="picker-grid">
+    <button class="picker-btn" data-person="Mum" style="background:#FFC9DE">Mum</button>
+    <button class="picker-btn" data-person="Dad" style="background:#BDD7EE">Dad</button>
+    <button class="picker-btn" data-person="Ryan" style="background:#C6E0B4">Ryan</button>
+    <button class="picker-btn" data-person="Sean" style="background:#FFE699">Sean</button>
+  </div>
+  <button class="picker-cancel hidden" id="pickerCancel">Cancel</button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  // ---------- Configuration ----------
+  const SUPABASE_URL = "https://yfnvkxcmdutdzqibzroz.supabase.co";
+  const SUPABASE_ANON_KEY = "sb_publishable_imFXqTD0fWsPLvzhjBY2dQ_vu2OsnMr";
+
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  const COLORS = { Mum: '#FFC9DE', Dad: '#BDD7EE', Ryan: '#C6E0B4', Sean: '#FFE699' };
+  const PEOPLE = ['Mum', 'Dad', 'Ryan', 'Sean'];
+  const MIN_HOUR = 6;
+  const MAX_HOUR = 22;
+
+  const state = {
+    person: localStorage.getItem('carbook_person') || null,
+    date: todayISO(),
+    bookings: [],       // [{hour, person}]
+    selection: null,    // {min, max} or null
+    loading: false,
+    booking: false,
+  };
+
+  // ---------- Date helpers ----------
+  function toISODate(d) {
+    const y = d.getFullYear(), m = String(d.getMonth() + 1).padStart(2, '0'), day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+  function todayISO() { return toISODate(new Date()); }
+  function addDays(iso, delta) {
+    const [y, m, d] = iso.split('-').map(Number);
+    const dt = new Date(y, m - 1, d);
+    dt.setDate(dt.getDate() + delta);
+    return toISODate(dt);
+  }
+  const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function formatLabel(iso) {
+    const today = todayISO();
+    if (iso === today) return 'Today';
+    if (iso === addDays(today, 1)) return 'Tomorrow';
+    const [y, m, d] = iso.split('-').map(Number);
+    const dt = new Date(y, m - 1, d);
+    return `${DAY_NAMES[dt.getDay()]} ${dt.getDate()} ${MONTH_NAMES[dt.getMonth()]}`;
+  }
+  function formatHour(h) { return `${String(h).padStart(2, '0')}:00`; }
+  function isPastSlot(iso, hour) {
+    if (iso !== todayISO()) return false;
+    const slotEnd = new Date();
+    slotEnd.setHours(hour + 1, 0, 0, 0);
+    return new Date() >= slotEnd;
+  }
+
+  // ---------- Identity ----------
+  function showPicker(allowCancel) {
+    document.getElementById('pickerOverlay').classList.remove('hidden');
+    document.getElementById('pickerCancel').classList.toggle('hidden', !allowCancel);
+  }
+  function hidePicker() {
+    document.getElementById('pickerOverlay').classList.add('hidden');
+  }
+  function selectPerson(person) {
+    state.person = person;
+    localStorage.setItem('carbook_person', person);
+    hidePicker();
+    renderHeader();
+    renderGrid();
+  }
+
+  document.querySelectorAll('.picker-btn').forEach(btn => {
+    btn.addEventListener('click', () => selectPerson(btn.dataset.person));
+  });
+  document.getElementById('pickerCancel').addEventListener('click', hidePicker);
+  document.getElementById('identityChip').addEventListener('click', () => showPicker(true));
+
+  // ---------- Header / date nav ----------
+  function renderHeader() {
+    document.getElementById('identityChip').textContent = `You: ${state.person || '—'}`;
+    document.getElementById('dateLabel').textContent = formatLabel(state.date);
+    document.getElementById('dateInput').value = state.date;
+    document.getElementById('dateInput').min = todayISO();
+    document.getElementById('prevDay').disabled = state.date <= todayISO();
+  }
+
+  document.getElementById('prevDay').addEventListener('click', () => {
+    if (state.date <= todayISO()) return;
+    changeDate(addDays(state.date, -1));
+  });
+  document.getElementById('nextDay').addEventListener('click', () => {
+    changeDate(addDays(state.date, 1));
+  });
+  document.getElementById('dateInput').addEventListener('change', (e) => {
+    if (!e.target.value) return;
+    const chosen = e.target.value < todayISO() ? todayISO() : e.target.value;
+    changeDate(chosen);
+  });
+  document.getElementById('refreshBtn').addEventListener('click', (e) => {
+    e.currentTarget.classList.remove('spinning');
+    void e.currentTarget.offsetWidth;
+    e.currentTarget.classList.add('spinning');
+    fetchAndRender();
+  });
+
+  function changeDate(iso) {
+    state.date = iso;
+    state.selection = null;
+    renderHeader();
+    fetchAndRender();
+  }
+
+  // ---------- Data ----------
+  async function fetchAndRender() {
+    state.loading = true;
+    renderGrid();
+    clearErrorBanner();
+    try {
+      const { data, error } = await sb
+        .from('bookings')
+        .select('*')
+        .eq('date', state.date);
+      if (error) throw error;
+      state.bookings = data || [];
+      state.loading = false;
+      renderGrid();
+      renderBookingBar();
+    } catch (err) {
+      state.loading = false;
+      state.bookings = [];
+      renderGrid();
+      showErrorBanner("Couldn't load bookings. Check your connection and try again.", fetchAndRender);
+    }
+  }
+
+  function bookingForHour(hour) {
+    return state.bookings.find(b => b.hour === hour) || null;
+  }
+
+  // ---------- Grid rendering ----------
+  function renderGrid() {
+    const gridEl = document.getElementById('grid');
+    gridEl.classList.toggle('skeleton', state.loading);
+    let html = '';
+    for (let hour = MIN_HOUR; hour <= MAX_HOUR; hour++) {
+      const booking = state.loading ? null : bookingForHour(hour);
+      const past = state.loading ? false : isPastSlot(state.date, hour);
+      const selected = !state.loading && !booking && !past &&
+        state.selection && hour >= state.selection.min && hour <= state.selection.max;
+
+      let stateClass = 'state-free';
+      let label = 'Free';
+      let style = '';
+
+      if (state.loading) {
+        label = '';
+      } else if (booking) {
+        stateClass = 'state-booked';
+        label = booking.person;
+        style = `style="background:${COLORS[booking.person]}"`;
+      } else if (past) {
+        stateClass = 'state-past';
+        label = 'Past';
+      } else if (selected) {
+        stateClass = 'state-selected';
+        label = 'Selected';
+        style = `style="color:${COLORS[state.person]}"`;
+      }
+
+      html += `
+        <div class="slot-row">
+          <div class="slot-time">${formatHour(hour)}</div>
+          <div class="slot-cell ${stateClass}" ${style} data-hour="${hour}">${label}</div>
+        </div>`;
+    }
+    gridEl.innerHTML = html;
+
+    if (!state.loading) {
+      gridEl.querySelectorAll('.slot-cell').forEach(cell => {
+        cell.addEventListener('click', () => handleSlotTap(Number(cell.dataset.hour)));
+      });
+    }
+  }
+
+  // ---------- Selection logic ----------
+  function isSelectableFree(hour) {
+    if (hour < MIN_HOUR || hour > MAX_HOUR) return false;
+    if (bookingForHour(hour)) return false;
+    if (isPastSlot(state.date, hour)) return false;
+    return true;
+  }
+
+  function handleSlotTap(hour) {
+    const booking = bookingForHour(hour);
+    if (booking) {
+      cancelBooking(hour, booking.person);
+      return;
+    }
+    if (isPastSlot(state.date, hour)) return;
+    if (!isSelectableFree(hour)) return;
+
+    const sel = state.selection;
+    if (!sel) {
+      state.selection = { min: hour, max: hour };
+    } else if (hour >= sel.min && hour <= sel.max) {
+      // deselect
+      if (hour === sel.min && hour === sel.max) {
+        state.selection = null;
+      } else if (hour === sel.min) {
+        state.selection = { min: hour + 1, max: sel.max };
+      } else if (hour === sel.max) {
+        state.selection = { min: sel.min, max: hour - 1 };
+      } else {
+        state.selection = null; // tapping middle breaks contiguity
+      }
+    } else {
+      const newMin = Math.min(sel.min, hour);
+      const newMax = Math.max(sel.max, hour);
+      let ok = true;
+      for (let h = newMin; h <= newMax; h++) {
+        if (!isSelectableFree(h)) { ok = false; break; }
+      }
+      state.selection = ok ? { min: newMin, max: newMax } : { min: hour, max: hour };
+    }
+    renderGrid();
+    renderBookingBar();
+  }
+
+  // ---------- Booking bar ----------
+  function renderBookingBar() {
+    const bar = document.getElementById('bookingBar');
+    if (!state.selection) {
+      bar.classList.remove('show');
+      return;
+    }
+    const { min, max } = state.selection;
+    document.getElementById('bookingText').textContent =
+      `Book ${formatHour(min)}–${formatHour(max + 1)} as ${state.person}`;
+    bar.classList.add('show');
+  }
+
+  document.getElementById('clearBtn').addEventListener('click', () => {
+    state.selection = null;
+    renderGrid();
+    renderBookingBar();
+  });
+
+  document.getElementById('bookBtn').addEventListener('click', tryBook);
+
+  async function tryBook() {
+    if (!state.selection || state.booking) return;
+    const { min, max } = state.selection;
+    const rows = [];
+    for (let h = min; h <= max; h++) rows.push({ date: state.date, hour: h, person: state.person });
+
+    state.booking = true;
+    const bookBtn = document.getElementById('bookBtn');
+    bookBtn.disabled = true;
+    bookBtn.textContent = 'Booking…';
+
+    try {
+      const { error } = await sb.from('bookings').insert(rows);
+      if (error) {
+        await fetchAndRender();
+        if (error.code === '23505') {
+          let clashHour = null;
+          for (let h = min; h <= max; h++) {
+            const b = bookingForHour(h);
+            if (b) { clashHour = h; break; }
+          }
+          if (clashHour !== null) {
+            const b = bookingForHour(clashHour);
+            showErrorBanner(`Couldn't book — ${formatHour(clashHour)} is already taken by ${b.person}.`);
+          } else {
+            showErrorBanner("Couldn't book — that slot was just taken. Please try again.");
+          }
+        } else {
+          showErrorBanner('Something went wrong booking your slot. Please try again.');
+        }
+        state.selection = null;
+        renderGrid();
+        renderBookingBar();
+      } else {
+        state.selection = null;
+        await fetchAndRender();
+        showToast('Booked ✓');
+      }
+    } catch (err) {
+      await fetchAndRender();
+      showErrorBanner('Something went wrong booking your slot. Please try again.');
+      state.selection = null;
+      renderGrid();
+      renderBookingBar();
+    } finally {
+      state.booking = false;
+      bookBtn.disabled = false;
+      bookBtn.textContent = 'Book';
+    }
+  }
+
+  // ---------- Cancelling ----------
+  async function cancelBooking(hour, person) {
+    const ok = window.confirm(`Cancel ${person}'s ${formatHour(hour)}–${formatHour(hour + 1)} booking?`);
+    if (!ok) return;
+    try {
+      const { error } = await sb.from('bookings').delete().eq('date', state.date).eq('hour', hour);
+      if (error) throw error;
+    } catch (err) {
+      showErrorBanner('Could not cancel that booking. Please try again.');
+    }
+    await fetchAndRender();
+  }
+
+  // ---------- Toast & error banner ----------
+  let toastTimer = null;
+  function showToast(msg) {
+    const toast = document.getElementById('toast');
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 1800);
+  }
+
+  function showErrorBanner(msg, retryFn) {
+    const wrap = document.getElementById('errorBannerWrap');
+    wrap.innerHTML = `
+      <div class="error-banner">
+        <span>${msg}</span>
+        ${retryFn ? '<button id="retryBtn">Retry</button>' : ''}
+      </div>`;
+    if (retryFn) {
+      document.getElementById('retryBtn').addEventListener('click', () => { clearErrorBanner(); retryFn(); });
+    } else {
+      setTimeout(clearErrorBanner, 4000);
+    }
+  }
+  function clearErrorBanner() {
+    document.getElementById('errorBannerWrap').innerHTML = '';
+  }
+
+  // ---------- Init ----------
+  function init() {
+    renderHeader();
+    if (!state.person) {
+      showPicker(false);
+    }
+    fetchAndRender();
+    setInterval(() => { if (!state.loading) renderGrid(); }, 60000);
+  }
+
+  init();
+</script>
+</body>
+</html>
