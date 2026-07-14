@@ -122,6 +122,29 @@
   .refresh-btn.spinning { animation: spin 0.7s linear; }
   @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 
+  /* ---------- Car tabs ---------- */
+  .car-tabs {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .car-tab {
+    flex: 1;
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--muted);
+    font-size: 14px;
+    font-weight: 600;
+    padding: 9px 10px;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  .car-tab.active {
+    background: #222;
+    color: #fff;
+    border-color: #222;
+  }
+
   /* ---------- Error banner ---------- */
   .error-banner {
     margin: 10px 14px 0;
@@ -336,6 +359,10 @@
       <button class="nav-arrow" id="nextDay" aria-label="Next day">›</button>
       <button class="refresh-btn" id="refreshBtn" aria-label="Refresh">⟳</button>
     </div>
+    <div class="car-tabs" id="carTabs">
+      <button class="car-tab" data-car="BYD">BYD</button>
+      <button class="car-tab" data-car="Van">Van</button>
+    </div>
   </header>
 
   <div id="errorBannerWrap"></div>
@@ -372,11 +399,13 @@
 
   const COLORS = { Mum: '#FFC9DE', Dad: '#BDD7EE', Ryan: '#C6E0B4', Sean: '#FFE699' };
   const PEOPLE = ['Mum', 'Dad', 'Ryan', 'Sean'];
+  const CARS = ['BYD', 'Van'];
   const MIN_HOUR = 6;
   const MAX_HOUR = 22;
 
   const state = {
     person: localStorage.getItem('carbook_person') || null,
+    car: localStorage.getItem('carbook_car') || CARS[0],
     date: todayISO(),
     bookings: [],       // [{hour, person}]
     selection: null,    // {min, max} or null
@@ -436,6 +465,20 @@
   document.getElementById('pickerCancel').addEventListener('click', hidePicker);
   document.getElementById('identityChip').addEventListener('click', () => showPicker(true));
 
+  // ---------- Car selection ----------
+  function changeCar(car) {
+    if (car === state.car) return;
+    state.car = car;
+    localStorage.setItem('carbook_car', car);
+    state.selection = null;
+    renderHeader();
+    fetchAndRender();
+  }
+
+  document.querySelectorAll('.car-tab').forEach(btn => {
+    btn.addEventListener('click', () => changeCar(btn.dataset.car));
+  });
+
   // ---------- Header / date nav ----------
   function renderHeader() {
     document.getElementById('identityChip').textContent = `You: ${state.person || '—'}`;
@@ -443,6 +486,9 @@
     document.getElementById('dateInput').value = state.date;
     document.getElementById('dateInput').min = todayISO();
     document.getElementById('prevDay').disabled = state.date <= todayISO();
+    document.querySelectorAll('.car-tab').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.car === state.car);
+    });
   }
 
   document.getElementById('prevDay').addEventListener('click', () => {
@@ -480,7 +526,8 @@
       const { data, error } = await sb
         .from('bookings')
         .select('*')
-        .eq('date', state.date);
+        .eq('date', state.date)
+        .eq('car', state.car);
       if (error) throw error;
       state.bookings = data || [];
       state.loading = false;
@@ -596,7 +643,7 @@
     }
     const { min, max } = state.selection;
     document.getElementById('bookingText').textContent =
-      `Book ${formatHour(min)}–${formatHour(max + 1)} as ${state.person}`;
+      `Book ${state.car} ${formatHour(min)}–${formatHour(max + 1)} as ${state.person}`;
     bar.classList.add('show');
   }
 
@@ -612,7 +659,7 @@
     if (!state.selection || state.booking) return;
     const { min, max } = state.selection;
     const rows = [];
-    for (let h = min; h <= max; h++) rows.push({ date: state.date, hour: h, person: state.person });
+    for (let h = min; h <= max; h++) rows.push({ date: state.date, hour: h, person: state.person, car: state.car });
 
     state.booking = true;
     const bookBtn = document.getElementById('bookBtn');
@@ -661,10 +708,10 @@
 
   // ---------- Cancelling ----------
   async function cancelBooking(hour, person) {
-    const ok = window.confirm(`Cancel ${person}'s ${formatHour(hour)}–${formatHour(hour + 1)} booking?`);
+    const ok = window.confirm(`Cancel ${person}'s ${state.car} ${formatHour(hour)}–${formatHour(hour + 1)} booking?`);
     if (!ok) return;
     try {
-      const { error } = await sb.from('bookings').delete().eq('date', state.date).eq('hour', hour);
+      const { error } = await sb.from('bookings').delete().eq('date', state.date).eq('hour', hour).eq('car', state.car);
       if (error) throw error;
     } catch (err) {
       showErrorBanner('Could not cancel that booking. Please try again.');
